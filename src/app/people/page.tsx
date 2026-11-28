@@ -7,8 +7,8 @@ import { Logo } from "@/components/logo";
 import { CornerSquiggle } from "@/components/squiggles";
 import { ListSkeleton } from "@/components/ui";
 import { relationshipLabel } from "@/lib/constants";
-import { listFriends } from "@/lib/data";
-import { birthdayLabel, daysSince, daysUntilBirthday, lastTalkedLabel } from "@/lib/dates";
+import { listFriends, upcomingReminders } from "@/lib/data";
+import { addDaysISO, birthdayLabel, daysSince, daysUntilBirthday, lastTalkedLabel } from "@/lib/dates";
 import { requireProfile } from "@/lib/session";
 import { PeopleList, type PersonCard } from "./people-list";
 
@@ -57,7 +57,7 @@ export default function PeoplePage() {
 
 async function Content() {
   const { user } = await requireProfile();
-  const friends = await listFriends(user.id);
+  const [friends, reminders] = await Promise.all([listFriends(user.id), upcomingReminders(user.id, addDaysISO(7))]);
   const now = new Date();
 
   const people: PersonCard[] = friends.map((f) => {
@@ -97,6 +97,7 @@ async function Content() {
   return (
     <PeopleList
       people={people}
+      reminders={reminders}
       nudge={
         overdue
           ? {

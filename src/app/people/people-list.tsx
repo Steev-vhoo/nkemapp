@@ -3,6 +3,9 @@
 import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
+import { CheckInTrigger } from "@/components/check-in-sheet";
+import { SparkleIcon } from "@/components/icons";
+import { ReminderList, type ReminderItem } from "@/components/reminder-list";
 import { colourStyle, RELATIONSHIP_FILTERS } from "@/lib/constants";
 
 export type PersonCard = {
@@ -33,9 +36,11 @@ function matches(filter: string, rel: string) {
 
 export function PeopleList({
   people,
+  reminders,
   nudge,
 }: {
   people: PersonCard[];
+  reminders: ReminderItem[];
   nudge: { id: string; name: string; since: string | null } | null;
 }) {
   const [query, setQuery] = useState("");
@@ -82,6 +87,27 @@ export function PeopleList({
           );
         })}
       </div>
+
+      <div className="rise flex items-center gap-3 rounded-[18px] bg-white py-3 pl-4 pr-3">
+        <div className="flex-1">
+          <p className="text-sm font-bold">Daily check-in</p>
+          <p className="text-[13px] leading-snug text-muted">Talked to someone today? Log it and get ideas to follow up.</p>
+        </div>
+        <CheckInTrigger
+          people={people.map((p) => ({ id: p.id, name: p.name, colour: p.colour }))}
+          className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-pink px-3.5 text-[13px] font-bold text-white"
+        >
+          <SparkleIcon size={15} />
+          Check in
+        </CheckInTrigger>
+      </div>
+
+      {reminders.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-[13px] font-bold">Coming up</h2>
+          <ReminderList items={reminders} showPerson />
+        </section>
+      )}
 
       {nudge && (
         <div className="rise flex items-center gap-3 rounded-[18px] bg-orange py-3 pl-4 pr-3">

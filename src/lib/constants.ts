@@ -99,6 +99,9 @@ export function occasionsFor(relationship: string) {
 
 export const TONES = ["Sweet", "Playful", "Deep", "Short"];
 
+export const CHANNELS = ["Call", "Text", "Voice note", "In person", "Video call"] as const;
+export const MOODS = ["Great", "Good", "Okay", "Tense"] as const;
+
 export const QUESTION_CATEGORIES = ["Light", "Fun", "Deep", "Memories", "Future"];
 
 export const IDEA_WHEN = ["Weekday evening", "Weekend", "Any time"];

@@ -6,12 +6,13 @@ import { Avatar } from "@/components/avatar";
 import { CornerSquiggle } from "@/components/squiggles";
 import { BackLink, ListSkeleton } from "@/components/ui";
 import { colourStyle, ideasLabel, relationshipLabel } from "@/lib/constants";
-import { getFriend, latestBatches } from "@/lib/data";
+import { friendReminders, getFriend, latestBatches, recentCheckIns } from "@/lib/data";
 import { lastTalkedLabel } from "@/lib/dates";
 import { requireProfile } from "@/lib/session";
 import { PageTransition } from "@/components/motion";
 import { FriendPanels, FriendTabs, FriendToolsProvider } from "./friend-tools";
-import { TalkedButton } from "./talked-button";
+import { CheckInTrigger } from "@/components/check-in-sheet";
+import { CheckIcon } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Your person" };
 
@@ -38,7 +39,11 @@ async function Content({ params }: { params: PageProps<"/people/[id]">["params"]
   const f = await getFriend(user.id, id);
   if (!f) notFound();
 
-  const latest = await latestBatches(user.id, f.id);
+  const [latest, checkIns, reminders] = await Promise.all([
+    latestBatches(user.id, f.id),
+    recentCheckIns(user.id, f.id, 20),
+    friendReminders(user.id, f.id),
+  ]);
   const c = colourStyle(f.colour);
   const meta = [
     relationshipLabel(f.relationship, f.relationshipDetail),
@@ -76,7 +81,14 @@ async function Content({ params }: { params: PageProps<"/people/[id]">["params"]
         )}
         <div className="relative flex items-center justify-between gap-3">
           <span className="text-xs text-muted">{lastTalkedLabel(f.lastContactedAt, new Date())}</span>
-          <TalkedButton friendId={f.id} />
+          <CheckInTrigger
+            people={[{ id: f.id, name: f.name, colour: f.colour }]}
+            personId={f.id}
+            className="flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-bold"
+          >
+            <CheckIcon size={15} />
+            Log a check-in
+          </CheckInTrigger>
         </div>
         <FriendTabs ideasLabel={ideasLabel(f.relationship)} colourText={c.text} />
       </header>
@@ -86,6 +98,16 @@ async function Content({ params }: { params: PageProps<"/people/[id]">["params"]
         name={f.name}
         relationship={f.relationship}
         defaultBudget={f.budget ?? "mid"}
+        colour={f.colour}
+        reminders={reminders.map((r) => ({ id: r.id, text: r.text, dueDate: r.dueDate }))}
+        checkIns={checkIns.map((c) => ({
+          id: c.id,
+          when: lastTalkedLabel(c.createdAt, new Date()).replace("Talked ", "").replace(/^today$/, "Today").replace(/^yesterday$/, "Yesterday"),
+          channel: c.channel,
+          mood: c.mood,
+          notes: c.notes,
+          support: c.support,
+        }))}
         initial={{
           message: toItems(latest.message),
           question: toItems(latest.question),

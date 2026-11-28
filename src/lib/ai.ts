@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as z from "zod";
-import type { BookInsight, Friend, Profile } from "@/db/schema";
+import type { BookInsight, CheckIn, Friend, Profile } from "@/db/schema";
 import { BUDGETS, CARE_STYLES, relationshipLabel, RELATIONSHIPS } from "./constants";
 
 const MODEL = "claude-opus-5-5";
@@ -60,8 +60,19 @@ function describeUser(p: Profile) {
   ].join("\n");
 }
 
-function context(p: Profile, f: Friend) {
-  return `<user>\n${describeUser(p)}\n</user>\n\n<person>\n${describePerson(f)}\n</person>`;
+function describeCheckIns(checkIns: CheckIn[]) {
+  const withNotes = checkIns.filter((c) => c.notes?.trim());
+  if (withNotes.length === 0) return "";
+  const lines = withNotes.map((c) => {
+    const days = Math.round((Date.now() - c.createdAt.getTime()) / 86_400_000);
+    const when = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+    return `- ${when} (${c.channel}${c.mood ? `, felt ${c.mood.toLowerCase()}` : ""}): ${c.notes!.trim()}`;
+  });
+  return `\n\n<recent_check_ins>\nWhat the user noted after recent conversations (newest first). Use these to be timely and specific, but don't overdo references to them.\n${lines.join("\n")}\n</recent_check_ins>`;
+}
+
+function context(p: Profile, f: Friend, checkIns: CheckIn[] = []) {
+  return `<user>\n${describeUser(p)}\n</user>\n\n<person>\n${describePerson(f)}\n</person>${describeCheckIns(checkIns)}`;
 }
 
 async function ask<T extends z.ZodType>(schema: T, prompt: string): Promise<z.infer<T>> {
@@ -118,8 +129,9 @@ export async function generateMessages(args: {
   occasion: string;
   tone: string;
   insights: BookInsight[];
+  checkIns?: CheckIn[];
 }) {
-  const { profile: p, friend: f, occasion, tone, insights } = args;
+  const { profile: p, friend: f, occasion, tone, insights, checkIns = [] } = args;
   const voiceNote = f.commStyle === "Voice notes";
   const insightBlock =
     insights.length > 0
@@ -137,7 +149,7 @@ ${insights.map((i) => `- "${i.bookTitle}" by ${i.author}: ${i.insight}`).join("\
         z.object({ text: z.string(), inspiredBy: z.string().nullable() }),
       ),
     }),
-    `${context(p, f)}${insightBlock}
+    `${context(p, f, checkIns)}${insightBlock}
 
 Write 3 different messages the user could send to ${f.name}.
 Occasion: ${occasion}
@@ -161,11 +173,12 @@ export async function generateQuestions(args: {
   friend: Friend;
   category: string;
   recent: string[];
+  checkIns?: CheckIn[];
 }) {
-  const { profile: p, friend: f, category, recent } = args;
+  const { profile: p, friend: f, category, recent, checkIns = [] } = args;
   const out = await ask(
     z.object({ questions: z.array(z.object({ text: z.string() })) }),
-    `${context(p, f)}
+    `${context(p, f, checkIns)}
 
 Suggest 5 questions the user can ask ${f.name} next time they talk, to grow closer.
 Category: ${category} (${
@@ -194,8 +207,9 @@ export async function generateIdeas(args: {
   when: string;
   setting: string;
   recent: string[];
+  checkIns?: CheckIn[];
 }) {
-  const { profile: p, friend: f, budget, when, setting, recent } = args;
+  const { profile: p, friend: f, budget, when, setting, recent, checkIns = [] } = args;
   const isPartner = f.relationship === "partner";
   const b = BUDGETS.find((x) => x.value === budget) ?? BUDGETS[1];
   const out = await ask(
@@ -211,7 +225,7 @@ export async function generateIdeas(args: {
         }),
       ),
     }),
-    `${context(p, f)}
+    `${context(p, f, checkIns)}
 
 Suggest 4 ${isPartner ? "date ideas for the user and their partner" : `hangout ideas for the user and ${f.name}`} in or around Accra.
 Budget: ${b.label} (${b.hint}). ₵ is cheap or free, ₵₵ is mid-range, ₵₵₵ is a treat. Stay at or below this budget.
@@ -224,4 +238,49 @@ Setting: ${setting}
 - Mix it up: not all food, not all outings.${recent.length > 0 ? `\n- Don't repeat these recent ideas: ${recent.join("; ")}` : ""}`,
   );
   return out.ideas.slice(0, 4);
+}
+
+/* ---------- After a check-in ---------- */
+
+export async function generateCheckInSupport(args: {
+  profile: Profile;
+  friend: Friend;
+  channel: string;
+  mood: string | null;
+  notes: string;
+  earlier: CheckIn[];
+  today: string; // e.g. "Saturday 28 November 2026"
+}) {
+  const { profile: p, friend: f, channel, mood, notes, earlier, today } = args;
+  const out = await ask(
+    z.object({
+      valueIdeas: z.array(z.object({ title: z.string(), detail: z.string() })),
+      reminders: z.array(z.object({ text: z.string(), dueInDays: z.number() })),
+      followUp: z.string().nullable(),
+    }),
+    `${context(p, f, earlier)}
+
+The user just checked in with ${f.name}. Today is ${today}.
+How they connected: ${channel}
+How it felt: ${mood ?? "not said"}
+What they talked about, in the user's words:
+<notes>
+${notes}
+</notes>
+
+Help the user be genuinely valuable to ${f.name} after this conversation.
+
+1. valueIdeas: 3 concrete, doable ways to show up for ${f.name} in the coming days, based on what was said and how ${f.name} likes to be cared for. Practical and specific to Accra life, not generic advice. "title" under 8 words; "detail" one or two sentences on what exactly to do.
+2. reminders: 1 to 3 things worth remembering to follow up on, each with when to do it. "text" starts with a verb and names ${f.name} (e.g. "Ask Efua how the interview went"). "dueInDays" is a whole number of days from today (0 = today). If the notes mention a date or event, time the reminder for just after it. If nothing in the notes needs following up, return an empty list rather than inventing something.
+3. followUp: one short message the user could send later today or tomorrow to show they listened, or null if a message wouldn't fit.
+
+Only use what the notes and profile say. Don't invent events, names or details. If the conversation was tense, prioritise care and repair over plans.`,
+  );
+  return {
+    valueIdeas: out.valueIdeas.slice(0, 3),
+    reminders: out.reminders
+      .slice(0, 3)
+      .map((r) => ({ text: r.text.trim(), dueInDays: Math.min(90, Math.max(0, Math.round(r.dueInDays))) })),
+    followUp: out.followUp?.trim() || null,
+  };
 }

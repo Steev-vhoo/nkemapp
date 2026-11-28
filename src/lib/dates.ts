@@ -41,3 +41,28 @@ export function birthdayLabel(days: number | null) {
 function startOfDay(date: Date) {
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }
+
+/** Today's date in Accra as YYYY-MM-DD. */
+export function todayISO(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
+
+export function addDaysISO(days: number, now = new Date()) {
+  return new Date(startOfDay(now) + days * DAY).toISOString().slice(0, 10);
+}
+
+export function longDate(now = new Date()) {
+  return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** "Overdue", "Today", "Tomorrow", a weekday this week, or "12 Dec". */
+export function dueLabel(dueDate: string, now = new Date()) {
+  const due = Date.parse(`${dueDate}T00:00:00Z`);
+  const days = Math.round((due - startOfDay(now)) / DAY);
+  if (days < 0) return "Overdue";
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  const d = new Date(due);
+  if (days < 7) return d.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}

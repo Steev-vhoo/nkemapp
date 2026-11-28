@@ -177,3 +177,54 @@ export type Friend = typeof friend.$inferSelect;
 export type Profile = typeof profile.$inferSelect;
 export type Generation = typeof generation.$inferSelect;
 export type BookInsight = typeof bookInsight.$inferSelect;
+
+/** A logged conversation or check-in with a person, plus what Nkem suggested afterwards. */
+export type CheckInSupport = {
+  valueIdeas: { title: string; detail: string }[];
+  followUp: string | null;
+};
+
+export const checkIn = pgTable(
+  "check_in",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    friendId: uuid("friend_id")
+      .notNull()
+      .references(() => friend.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull(),
+    mood: text("mood"),
+    notes: text("notes"),
+    support: jsonb("support").$type<CheckInSupport>(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("check_in_friend_idx").on(t.friendId, t.createdAt),
+    index("check_in_user_idx").on(t.userId, t.createdAt),
+  ],
+);
+
+/** Something to remember to do for a person, usually suggested after a check-in. */
+export const reminder = pgTable(
+  "reminder",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    friendId: uuid("friend_id")
+      .notNull()
+      .references(() => friend.id, { onDelete: "cascade" }),
+    checkInId: uuid("check_in_id").references(() => checkIn.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    dueDate: text("due_date").notNull(), // YYYY-MM-DD (Accra is on GMT)
+    done: boolean("done").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("reminder_user_idx").on(t.userId, t.done, t.dueDate)],
+);
+
+export type CheckIn = typeof checkIn.$inferSelect;
+export type Reminder = typeof reminder.$inferSelect;

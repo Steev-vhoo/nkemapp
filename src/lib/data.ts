@@ -1,7 +1,7 @@
 import "server-only";
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { bookInsight, friend, generation, type GenerationKind } from "@/db/schema";
+import { bookInsight, checkIn, friend, generation, reminder, type GenerationKind } from "@/db/schema";
 
 export async function listFriends(userId: string) {
   return db.select().from(friend).where(eq(friend.userId, userId)).orderBy(friend.name);
@@ -74,14 +74,55 @@ export async function savedItems(userId: string) {
     .orderBy(desc(generation.createdAt));
 }
 
-/** Number of AI generations (batches) this user ran in the last 24 hours. */
+/** Number of AI requests (suggestion batches and check-in ideas) this user ran in the last 24 hours. */
 export async function generationsToday(userId: string) {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const [row] = await db
+  const [gens] = await db
     .select({ n: sql<number>`count(distinct ${generation.batchId})::int` })
     .from(generation)
     .where(and(eq(generation.userId, userId), gte(generation.createdAt, since)));
-  return row?.n ?? 0;
+  const [checks] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(checkIn)
+    .where(and(eq(checkIn.userId, userId), gte(checkIn.createdAt, since), isNotNull(checkIn.support)));
+  return (gens?.n ?? 0) + (checks?.n ?? 0);
+}
+
+/* ---------- Check-ins & reminders ---------- */
+
+export async function recentCheckIns(userId: string, friendId: string, limit = 3) {
+  return db
+    .select()
+    .from(checkIn)
+    .where(and(eq(checkIn.userId, userId), eq(checkIn.friendId, friendId)))
+    .orderBy(desc(checkIn.createdAt))
+    .limit(limit);
+}
+
+export async function friendReminders(userId: string, friendId: string) {
+  return db
+    .select()
+    .from(reminder)
+    .where(and(eq(reminder.userId, userId), eq(reminder.friendId, friendId), eq(reminder.done, false)))
+    .orderBy(asc(reminder.dueDate));
+}
+
+/** Open reminders due on or before `untilDate` (YYYY-MM-DD), across all people. */
+export async function upcomingReminders(userId: string, untilDate: string) {
+  return db
+    .select({
+      id: reminder.id,
+      text: reminder.text,
+      dueDate: reminder.dueDate,
+      friendId: friend.id,
+      friendName: friend.name,
+      friendColour: friend.colour,
+    })
+    .from(reminder)
+    .innerJoin(friend, eq(friend.id, reminder.friendId))
+    .where(and(eq(reminder.userId, userId), eq(reminder.done, false), lte(reminder.dueDate, untilDate)))
+    .orderBy(asc(reminder.dueDate))
+    .limit(8);
 }
 
 /** Licensed book insights that fit this relationship (themes list relationships, or "any"). */

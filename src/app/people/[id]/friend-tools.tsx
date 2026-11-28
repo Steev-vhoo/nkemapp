@@ -2,7 +2,9 @@
 
 import { createContext, use, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { generate, type GeneratedItem } from "@/app/actions";
-import type { GenerationContent, GenerationKind } from "@/db/schema";
+import type { CheckInSupport, GenerationContent, GenerationKind } from "@/db/schema";
+import { CheckInTrigger } from "@/components/check-in-sheet";
+import { ReminderList, type ReminderItem } from "@/components/reminder-list";
 import { BookIcon, SparkleIcon } from "@/components/icons";
 import { CopyButton, SaveButton, ShareButton } from "@/components/result-actions";
 import { ListSkeleton, PillButton } from "@/components/ui";
@@ -17,12 +19,22 @@ import {
 } from "@/lib/constants";
 
 type Item = GeneratedItem & { input?: Record<string, string> };
+type TabId = GenerationKind | "checkin";
+
+export type CheckInEntry = {
+  id: string;
+  when: string;
+  channel: string;
+  mood: string | null;
+  notes: string | null;
+  support: CheckInSupport | null;
+};
 
 /* The tabs live in the coloured header and the panels below it, so they share state through context. */
-const TabContext = createContext<{ tab: GenerationKind; setTab: (t: GenerationKind) => void } | null>(null);
+const TabContext = createContext<{ tab: TabId; setTab: (t: TabId) => void } | null>(null);
 
 export function FriendToolsProvider({ children }: { children: ReactNode }) {
-  const [tab, setTab] = useState<GenerationKind>("message");
+  const [tab, setTab] = useState<TabId>("message");
   return <TabContext value={{ tab, setTab }}>{children}</TabContext>;
 }
 
@@ -34,13 +46,18 @@ function useTab() {
 
 export function FriendTabs({ ideasLabel, colourText }: { ideasLabel: string; colourText: string }) {
   const { tab, setTab } = useTab();
-  const tabs: { id: GenerationKind; label: string }[] = [
+  const tabs: { id: TabId; label: string }[] = [
     { id: "message", label: "Messages" },
     { id: "question", label: "Questions" },
     { id: "idea", label: ideasLabel },
+    { id: "checkin", label: "Check-ins" },
   ];
   return (
-    <div role="tablist" aria-label="Ways to connect" className="relative grid grid-cols-3">
+    <div
+      role="tablist"
+      aria-label="Ways to connect"
+      className="relative -mx-5 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none]"
+    >
       {tabs.map((t) => {
         const active = tab === t.id;
         return (
@@ -51,7 +68,7 @@ export function FriendTabs({ ideasLabel, colourText }: { ideasLabel: string; col
             aria-selected={active}
             aria-controls={`panel-${t.id}`}
             onClick={() => setTab(t.id)}
-            className={`h-12 border-b-[3px] text-sm ${
+            className={`h-12 shrink-0 grow border-b-[3px] px-2.5 text-sm ${
               active ? `border-pink font-extrabold ${colourText}` : "border-transparent font-semibold text-muted"
             }`}
           >
@@ -69,6 +86,9 @@ export function FriendPanels(props: {
   relationship: string;
   defaultBudget: string;
   initial: Record<GenerationKind, Item[]>;
+  colour: string;
+  checkIns: CheckInEntry[];
+  reminders: ReminderItem[];
 }) {
   const { tab } = useTab();
   return (
@@ -81,6 +101,9 @@ export function FriendPanels(props: {
       </div>
       <div role="tabpanel" id="panel-idea" aria-labelledby="tab-idea" hidden={tab !== "idea"} className={tab === "idea" ? "fade-in" : undefined}>
         <IdeasPanel {...props} />
+      </div>
+      <div role="tabpanel" id="panel-checkin" aria-labelledby="tab-checkin" hidden={tab !== "checkin"} className={tab === "checkin" ? "fade-in" : undefined}>
+        <CheckInsPanel {...props} />
       </div>
     </div>
   );
@@ -328,6 +351,71 @@ function IdeasPanel({ friendId, name, relationship, defaultBudget, initial }: Pa
           );
         })}
       </Results>
+    </div>
+  );
+}
+
+/* ---------- Check-ins ---------- */
+
+function CheckInsPanel({ friendId, name, colour, checkIns, reminders }: Parameters<typeof FriendPanels>[0]) {
+  return (
+    <div className="flex flex-col gap-5">
+      <CheckInTrigger
+        people={[{ id: friendId, name, colour }]}
+        personId={friendId}
+        className="flex h-[52px] items-center justify-center gap-2 rounded-[14px] bg-pink text-[15px] font-bold text-white"
+      >
+        <SparkleIcon size={18} />
+        Log a check-in
+      </CheckInTrigger>
+
+      {reminders.length > 0 && (
+        <section className="flex flex-col gap-2.5">
+          <h2 className="text-[13px] font-bold">Reminders</h2>
+          <ReminderList items={reminders} />
+        </section>
+      )}
+
+      <section className="flex flex-col gap-2.5">
+        <h2 className="text-[13px] font-bold">Your conversations</h2>
+        {checkIns.length === 0 && (
+          <Empty>
+            After you talk to {name}, log it here. Nkem will suggest ways to be there and remind you to follow up.
+          </Empty>
+        )}
+        <ol className="flex flex-col gap-2.5">
+          {checkIns.map((c, i) => (
+            <li key={c.id} className="rise flex flex-col gap-2 rounded-[18px] bg-white p-4" style={{ "--i": i } as CSSProperties}>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="font-bold">{c.when}</span>
+                <span className="text-muted">· {c.channel}</span>
+                {c.mood && (
+                  <span
+                    className={`rounded-[10px] px-2 py-0.5 font-bold ${
+                      c.mood === "Tense" ? "bg-orange-soft text-orange-dark" : c.mood === "Okay" ? "bg-cream text-ink" : "bg-green-soft text-green-dark"
+                    }`}
+                  >
+                    {c.mood}
+                  </span>
+                )}
+              </div>
+              {c.notes && <p className="whitespace-pre-line text-sm leading-relaxed">{c.notes}</p>}
+              {c.support && c.support.valueIdeas.length > 0 && (
+                <details className="group rounded-xl bg-cream px-3 py-2">
+                  <summary className="cursor-pointer text-[13px] font-bold text-pink-dark">What Nkem suggested</summary>
+                  <ul className="mt-2 flex flex-col gap-1.5 pb-1">
+                    {c.support.valueIdeas.map((v, j) => (
+                      <li key={j} className="text-[13px] leading-relaxed">
+                        <strong>{v.title}.</strong> <span className="text-muted">{v.detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }
