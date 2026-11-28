@@ -9,7 +9,7 @@ const globalForDb = globalThis as unknown as { pool?: Pool };
 const pool =
   globalForDb.pool ??
   new Pool({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: process.env.DATABASE_URL ?? process.env.POSTGRES_URL,
     max: 5,
   });
 if (process.env.NODE_ENV !== "production") globalForDb.pool = pool;
