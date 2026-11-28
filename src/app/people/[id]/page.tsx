@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,6 +9,7 @@ import { colourStyle, ideasLabel, relationshipLabel } from "@/lib/constants";
 import { getFriend, latestBatches } from "@/lib/data";
 import { lastTalkedLabel } from "@/lib/dates";
 import { requireProfile } from "@/lib/session";
+import { PageTransition } from "@/components/motion";
 import { FriendPanels, FriendTabs, FriendToolsProvider } from "./friend-tools";
 import { TalkedButton } from "./talked-button";
 
@@ -48,16 +49,17 @@ async function Content({ params }: { params: PageProps<"/people/[id]">["params"]
     (rows ?? []).map((r) => ({ id: r.id, content: r.content, saved: r.saved, input: r.input }));
 
   return (
+    <PageTransition>
     <FriendToolsProvider>
       <header className={`relative flex flex-col gap-3.5 overflow-hidden rounded-b-[28px] px-5 pt-5 ${c.soft}`}>
         <CornerSquiggle color={c.squiggle} />
         <div className="relative flex items-center justify-between">
           <BackLink href="/people" label="Back to my people" />
-          <Link href={`/people/${f.id}/edit`} className="px-1 py-2.5 text-sm font-semibold">
+          <Link href={`/people/${f.id}/edit`} transitionTypes={["nav-forward"]} className="px-1 py-2.5 text-sm font-semibold">
             Edit profile
           </Link>
         </div>
-        <div className="relative flex items-center gap-3.5">
+        <div className="rise relative flex items-center gap-3.5" style={{ "--d": "80ms" } as CSSProperties}>
           <Avatar name={f.name} colour={f.colour} size="lg" solid />
           <div className="min-w-0">
             <h1 className="truncate font-display text-[2rem] font-extrabold leading-none tracking-[-0.03em]">
@@ -67,7 +69,7 @@ async function Content({ params }: { params: PageProps<"/people/[id]">["params"]
           </div>
         </div>
         {f.summary && (
-          <div className="relative flex flex-col gap-1.5 rounded-2xl bg-white px-3.5 py-3">
+          <div className="rise relative flex flex-col gap-1.5 rounded-2xl bg-white px-3.5 py-3" style={{ "--d": "160ms" } as CSSProperties}>
             <span className={`text-[11px] font-bold uppercase tracking-[0.08em] ${c.text}`}>{f.name} at a glance</span>
             <p className="text-[13px] leading-normal">{f.summary}</p>
           </div>
@@ -91,5 +93,6 @@ async function Content({ params }: { params: PageProps<"/people/[id]">["params"]
         }}
       />
     </FriendToolsProvider>
+    </PageTransition>
   );
 }

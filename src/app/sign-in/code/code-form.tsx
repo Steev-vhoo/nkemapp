@@ -31,7 +31,7 @@ export function CodeForm() {
       setPending(false);
       return;
     }
-    router.replace("/people");
+    router.replace("/welcome");
     router.refresh();
   }
 

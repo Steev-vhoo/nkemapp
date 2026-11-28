@@ -28,7 +28,7 @@ export function HeartMark({ size = 32, left = "#D6246E", right = "#F26B1D", clas
   );
 }
 
-export function Logo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
+export function Logo({ size = "md", beat = false }: { size?: "sm" | "md" | "lg"; beat?: boolean }) {
   const s = {
     sm: { mark: 28, text: "text-2xl", gap: "gap-1.5" },
     md: { mark: 40, text: "text-4xl", gap: "gap-2" },
@@ -36,7 +36,7 @@ export function Logo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   }[size];
   return (
     <span className={`inline-flex items-center ${s.gap}`}>
-      <HeartMark size={s.mark} />
+      <HeartMark size={s.mark} className={beat ? "heartbeat" : undefined} />
       <span className={`font-display font-extrabold leading-none tracking-[-0.05em] ${s.text}`}>nkem</span>
       <span className="sr-only">Nkem</span>
     </span>

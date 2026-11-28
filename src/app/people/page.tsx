@@ -44,7 +44,8 @@ export default function PeoplePage() {
 
       <Link
         href="/people/new"
-        className="fixed bottom-24 right-[max(1.25rem,calc(50%-14rem+1.25rem))] z-10 flex h-[54px] items-center gap-2 rounded-full bg-pink px-5 text-[15px] font-bold text-white shadow-[0_10px_24px_rgba(214,36,110,0.35)]"
+        transitionTypes={["nav-forward"]}
+        className="press fixed bottom-24 right-[max(1.25rem,calc(50%-14rem+1.25rem))] z-10 flex h-[54px] items-center gap-2 rounded-full bg-pink px-5 text-[15px] font-bold text-white shadow-[0_10px_24px_rgba(214,36,110,0.35)]"
       >
         <PlusIcon />
         Add someone
@@ -80,13 +81,13 @@ async function Content() {
 
   if (people.length === 0) {
     return (
-      <div className="relative mx-5 mt-6 flex flex-col items-center gap-3 rounded-3xl bg-white px-6 py-10 text-center">
+      <div className="rise relative mx-5 mt-6 flex flex-col items-center gap-3 rounded-3xl bg-white px-6 py-10 text-center">
         <p className="font-display text-2xl font-extrabold tracking-[-0.02em]">Who matters to you?</p>
         <p className="text-[15px] leading-relaxed text-muted">
           Add your partner, a close friend or family member. Answer a few questions and Nkem will help you
           show up for them.
         </p>
-        <Link href="/people/new" className="mt-2 flex h-12 items-center rounded-[14px] bg-pink px-6 font-bold text-white">
+        <Link href="/people/new" transitionTypes={["nav-forward"]} className="press mt-2 flex h-12 items-center rounded-[14px] bg-pink px-6 font-bold text-white">
           Add your first person
         </Link>
       </div>

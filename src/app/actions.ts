@@ -81,8 +81,12 @@ export async function saveProfile(_prev: FormState, formData: FormData): Promise
       set: { ...parsed.data, updatedAt: new Date() },
     });
 
-  revalidatePath("/", "layout");
-  redirect(existing ? "/me?saved=1" : "/people");
+  if (existing) {
+    revalidatePath("/me");
+    redirect("/me?saved=1");
+  }
+  // First time: no revalidation here, so the onboarding page doesn't re-render and race this redirect.
+  redirect("/welcome");
 }
 
 /* ---------- People ---------- */

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useState, useTransition, type ReactNode } from "react";
+import { createContext, use, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { generate, type GeneratedItem } from "@/app/actions";
 import type { GenerationContent, GenerationKind } from "@/db/schema";
 import { BookIcon, SparkleIcon } from "@/components/icons";
@@ -73,13 +73,13 @@ export function FriendPanels(props: {
   const { tab } = useTab();
   return (
     <div className="flex flex-col gap-3.5 px-5 pb-8 pt-[18px]">
-      <div role="tabpanel" id="panel-message" aria-labelledby="tab-message" hidden={tab !== "message"}>
+      <div role="tabpanel" id="panel-message" aria-labelledby="tab-message" hidden={tab !== "message"} className={tab === "message" ? "fade-in" : undefined}>
         <MessagesPanel {...props} />
       </div>
-      <div role="tabpanel" id="panel-question" aria-labelledby="tab-question" hidden={tab !== "question"}>
+      <div role="tabpanel" id="panel-question" aria-labelledby="tab-question" hidden={tab !== "question"} className={tab === "question" ? "fade-in" : undefined}>
         <QuestionsPanel {...props} />
       </div>
-      <div role="tabpanel" id="panel-idea" aria-labelledby="tab-idea" hidden={tab !== "idea"}>
+      <div role="tabpanel" id="panel-idea" aria-labelledby="tab-idea" hidden={tab !== "idea"} className={tab === "idea" ? "fade-in" : undefined}>
         <IdeasPanel {...props} />
       </div>
     </div>
@@ -165,10 +165,10 @@ function MessagesPanel({ friendId, name, relationship, initial }: Parameters<typ
       </GenerateButton>
       <Results pending={pending} error={error} count={3}>
         {items.length === 0 && !error && <Empty>Pick an occasion and tone, and Nkem will draft messages for {name}.</Empty>}
-        {items.map((item) => {
+        {items.map((item, i) => {
           const c = item.content as Extract<GenerationContent, { kind: "message" }>;
           return (
-            <article key={item.id} className="flex flex-col gap-3 rounded-[18px] bg-white p-4">
+            <article key={item.id} className="rise flex flex-col gap-3 rounded-[18px] bg-white p-4" style={{ "--i": i } as CSSProperties}>
               <p className="whitespace-pre-line text-[15px] leading-relaxed">{c.text}</p>
               {c.inspiredBy && (
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-muted">
@@ -220,7 +220,7 @@ function QuestionsPanel({ friendId, name, initial }: Parameters<typeof FriendPan
         {items.map((item, i) => {
           const c = item.content as Extract<GenerationContent, { kind: "question" }>;
           return (
-            <article key={item.id} className="flex flex-col gap-2.5 rounded-[18px] bg-white p-4">
+            <article key={item.id} className="rise flex flex-col gap-2.5 rounded-[18px] bg-white p-4" style={{ "--i": i } as CSSProperties}>
               <div className="flex gap-3">
                 <span className="shrink-0 font-display text-[26px] font-extrabold leading-none text-blue-deep">
                   {String(i + 1).padStart(2, "0")}
@@ -306,7 +306,7 @@ function IdeasPanel({ friendId, name, relationship, defaultBudget, initial }: Pa
             : `Hey ${name}! Fancy ${c.title.toLowerCase()} sometime this ${when === "Weekend" ? "weekend" : "week"}?`;
           const shareText = `${c.title} (${c.area}, ${c.cost}, ${c.duration})\n${c.why}`;
           return (
-            <article key={item.id} className="flex flex-col overflow-hidden rounded-[20px] bg-white">
+            <article key={item.id} className="rise flex flex-col overflow-hidden rounded-[20px] bg-white" style={{ "--i": i } as CSSProperties}>
               <div className={`flex h-14 items-center justify-between px-4 text-xs font-bold ${IDEA_TINTS[i % IDEA_TINTS.length]}`}>
                 <span>{c.area}</span>
                 <span>{c.setting}</span>

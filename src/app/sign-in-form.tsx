@@ -13,7 +13,7 @@ export function SignInForm() {
   async function google() {
     setError(null);
     setPending("google");
-    const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/people" });
+    const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/welcome", newUserCallbackURL: "/onboarding" });
     if (error) {
       setError(error.message ?? "Google sign-in isn't available right now. Use your email instead.");
       setPending(null);

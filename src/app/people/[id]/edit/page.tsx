@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FriendWizard } from "@/components/friend-wizard";
+import { PageTransition } from "@/components/motion";
 import { ListSkeleton } from "@/components/ui";
 import { getFriend } from "@/lib/data";
 import { requireProfile } from "@/lib/session";
@@ -18,7 +19,9 @@ export default function EditPersonPage({ params }: PageProps<"/people/[id]/edit"
           </div>
         }
       >
-        <Wizard params={params} />
+        <PageTransition>
+          <Wizard params={params} />
+        </PageTransition>
       </Suspense>
     </main>
   );

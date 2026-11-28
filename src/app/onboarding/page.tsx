@@ -31,7 +31,7 @@ export default function OnboardingPage() {
 
 async function Form() {
   const user = await requireUser();
-  if (await getProfile(user.id)) redirect("/people");
+  if (await getProfile(user.id)) redirect("/welcome");
   const firstName = user.name?.split(" ")[0] ?? "";
   return <ProfileForm initial={{ displayName: firstName }} submitLabel="Continue" />;
 }

@@ -1,3 +1,5 @@
+import type React from "react";
+
 /** Decorative brush-stroke squiggles, inspired by playful poster art. */
 export function HeroSquiggles() {
   return (
@@ -10,11 +12,11 @@ export function HeroSquiggles() {
       strokeWidth={18}
       className="pointer-events-none absolute inset-x-0 top-0 h-[430px] w-full"
     >
-      <path d="M-20 70 C 60 10, 120 130, 200 80 S 330 10, 420 60" stroke="#FFB3CF" />
-      <path d="M-10 330 C 40 230, 140 290, 160 210 S 270 140, 300 60" stroke="#F26B1D" />
-      <path d="M250 440 C 290 350, 420 350, 400 260" stroke="#2F6FEB" />
-      <path d="M30 -20 C 50 40, 100 40, 120 10" stroke="#FFC633" />
-      <path d="M330 150 C 360 200, 350 260, 410 290" stroke="#1FA35B" />
+      <path className="draw" pathLength={1} style={{ "--d": "0ms" } as React.CSSProperties} d="M-20 70 C 60 10, 120 130, 200 80 S 330 10, 420 60" stroke="#FFB3CF" />
+      <path className="draw" pathLength={1} style={{ "--d": "200ms" } as React.CSSProperties} d="M-10 330 C 40 230, 140 290, 160 210 S 270 140, 300 60" stroke="#F26B1D" />
+      <path className="draw" pathLength={1} style={{ "--d": "400ms" } as React.CSSProperties} d="M250 440 C 290 350, 420 350, 400 260" stroke="#2F6FEB" />
+      <path className="draw" pathLength={1} style={{ "--d": "550ms" } as React.CSSProperties} d="M30 -20 C 50 40, 100 40, 120 10" stroke="#FFC633" />
+      <path className="draw" pathLength={1} style={{ "--d": "700ms" } as React.CSSProperties} d="M330 150 C 360 200, 350 260, 410 290" stroke="#1FA35B" />
     </svg>
   );
 }

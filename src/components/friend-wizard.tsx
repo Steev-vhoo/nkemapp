@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
+import type React from "react";
 import Link from "next/link";
 import { createFriend, deleteFriend, updateFriend, type FriendInputValues } from "@/app/actions";
 import {
@@ -414,12 +415,14 @@ export function FriendWizard({
         ))}
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div key={`title-${step}`} className="rise flex flex-col gap-2">
         <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.03em]">{current.title}</h1>
         {current.hint && <p className="text-sm leading-relaxed text-muted">{current.hint}</p>}
       </div>
 
-      {current.body}
+      <div key={`body-${step}`} className="rise" style={{ "--d": "60ms" } as React.CSSProperties}>
+        {current.body}
+      </div>
 
       {error && (
         <p role="alert" className="rounded-xl bg-pink-soft px-3 py-2 text-sm text-pink-dark">

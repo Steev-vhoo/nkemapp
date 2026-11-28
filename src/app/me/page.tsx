@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BottomNav } from "@/components/bottom-nav";
+import { PageTransition } from "@/components/motion";
 import { ProfileForm } from "@/components/profile-form";
 import { Card, ListSkeleton, PageTitle } from "@/components/ui";
 import { requireProfile } from "@/lib/session";
@@ -14,7 +15,9 @@ export default function MePage({ searchParams }: PageProps<"/me">) {
     <main className="flex min-h-dvh flex-col gap-5 px-5 pb-28 pt-6">
       <PageTitle>Me</PageTitle>
       <Suspense fallback={<ListSkeleton rows={4} height="h-16" />}>
-        <Content searchParams={searchParams} />
+        <PageTransition>
+          <Content searchParams={searchParams} />
+        </PageTransition>
       </Suspense>
       <BottomNav />
     </main>

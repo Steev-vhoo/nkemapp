@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { colourStyle, RELATIONSHIP_FILTERS } from "@/lib/constants";
@@ -84,7 +84,7 @@ export function PeopleList({
       </div>
 
       {nudge && (
-        <div className="flex items-center gap-3 rounded-[18px] bg-orange py-3 pl-4 pr-3">
+        <div className="rise flex items-center gap-3 rounded-[18px] bg-orange py-3 pl-4 pr-3">
           <p className="flex-1 text-sm leading-snug text-ink">
             {nudge.since ? (
               <>
@@ -98,7 +98,8 @@ export function PeopleList({
           </p>
           <Link
             href={`/people/${nudge.id}`}
-            className="flex h-10 shrink-0 items-center rounded-xl bg-ink px-3.5 text-[13px] font-bold text-white"
+            transitionTypes={["nav-forward"]}
+            className="press flex h-10 shrink-0 items-center rounded-xl bg-ink px-3.5 text-[13px] font-bold text-white"
           >
             Say hi
           </Link>
@@ -106,11 +107,15 @@ export function PeopleList({
       )}
 
       <ul className="flex flex-col gap-2.5">
-        {shown.map((p) => {
+        {shown.map((p, i) => {
           const c = colourStyle(p.colour);
           return (
-            <li key={p.id}>
-              <Link href={`/people/${p.id}`} className="flex gap-3 rounded-[18px] bg-white p-3.5">
+            <li key={`${filter}-${p.id}`} className="rise" style={{ "--i": i } as CSSProperties}>
+              <Link
+                href={`/people/${p.id}`}
+                transitionTypes={["nav-forward"]}
+                className="press flex gap-3 rounded-[18px] bg-white p-3.5"
+              >
                 <Avatar name={p.name} colour={p.colour} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-center gap-2">

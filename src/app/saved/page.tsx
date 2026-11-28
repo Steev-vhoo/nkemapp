@@ -1,8 +1,9 @@
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { BottomNav } from "@/components/bottom-nav";
+import { PageTransition } from "@/components/motion";
 import { CopyButton, SaveButton, ShareButton } from "@/components/result-actions";
 import { ListSkeleton, PageTitle } from "@/components/ui";
 import { savedItems } from "@/lib/data";
@@ -20,7 +21,9 @@ export default function SavedPage() {
         <p className="text-sm text-muted">Messages, questions and ideas you&apos;ve kept for later.</p>
       </div>
       <Suspense fallback={<ListSkeleton rows={3} />}>
-        <Content />
+        <PageTransition>
+          <Content />
+        </PageTransition>
       </Suspense>
       <BottomNav />
     </main>
@@ -41,12 +44,12 @@ async function Content() {
 
   return (
     <ul className="flex flex-col gap-2.5">
-      {items.map((item) => {
+      {items.map((item, i) => {
         const c = item.content;
         const text =
           c.kind === "idea" ? `${c.title} (${c.area}, ${c.cost}, ${c.duration})\n${c.why}` : c.text;
         return (
-          <li key={item.id} className="flex flex-col gap-3 rounded-[18px] bg-white p-4">
+          <li key={item.id} className="rise flex flex-col gap-3 rounded-[18px] bg-white p-4" style={{ "--i": i } as CSSProperties}>
             <Link href={`/people/${item.friendId}`} className="flex items-center gap-2.5">
               <span className="scale-75 origin-left -mr-3">
                 <Avatar name={item.friendName} colour={item.friendColour} />

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { FriendWizard } from "@/components/friend-wizard";
+import { PageTransition } from "@/components/motion";
 import { ListSkeleton } from "@/components/ui";
 import { requireProfile } from "@/lib/session";
 
@@ -16,7 +17,9 @@ export default function NewPersonPage() {
           </div>
         }
       >
-        <Wizard />
+        <PageTransition>
+          <Wizard />
+        </PageTransition>
       </Suspense>
     </main>
   );
