@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { emailProvider } from "@/lib/email";
 
 /**
  * Setup check: which settings are present and whether the database answers.
@@ -30,12 +31,11 @@ export async function GET(request: Request) {
         ? "matches this site"
         : `set, but differs from this address (${origin})`
       : "not set (using Vercel's address)",
-    emailSending: Boolean(process.env.RESEND_API_KEY),
-    emailFrom: Boolean(process.env.EMAIL_FROM),
+    emailSending: { gmail: "Gmail", resend: "Resend", log: false }[emailProvider()],
     googleSignIn: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
     ai: Boolean(process.env.ANTHROPIC_API_KEY),
   };
 
-  const ok = database === "ok" && checks.authSecret && checks.emailSending;
+  const ok = database === "ok" && checks.authSecret && Boolean(checks.emailSending);
   return Response.json({ ok, checks }, { headers: { "Cache-Control": "no-store" } });
 }

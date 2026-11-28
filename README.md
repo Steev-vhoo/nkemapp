@@ -46,7 +46,9 @@ Nkem is an AI app for strengthening relationships with partners, friends, family
    - `BETTER_AUTH_SECRET`: a long random string (`openssl rand -base64 32`)
    - `BETTER_AUTH_URL`: your site address, e.g. `https://nkem.vercel.app`
    - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: from Google Cloud Console. Add `https://<your-site>/api/auth/callback/google` as an authorised redirect URI.
-   - `RESEND_API_KEY` and `EMAIL_FROM`: from Resend, with a verified sending domain
+   - Email for sign-in codes, either:
+     - `GMAIL_USER` and `GMAIL_APP_PASSWORD`: a Gmail address and an [app password](https://myaccount.google.com/apppasswords). Good for testing (about 500 emails a day).
+     - or `RESEND_API_KEY` and `EMAIL_FROM`: from Resend, once you've verified a domain. If both are set, Gmail is used, so remove the Gmail settings when you switch.
    - `ANTHROPIC_API_KEY`: from the Claude Console
 3. **Deploy.** Each deploy runs `vercel-build`, which applies any new database migrations and then builds the app.
 

@@ -97,7 +97,7 @@ export function CodeForm() {
       <div className="flex flex-col gap-2">
         <PageTitle>Check your email</PageTitle>
         <p className="text-[15px] leading-relaxed text-muted">
-          We sent a 6-digit code to <strong className="text-ink">{email}</strong>. It expires in 10 minutes.
+          We sent a 6-digit code to <strong className="text-ink">{email}</strong>. It expires in 10 minutes. Can&apos;t see it? Check your spam or promotions folder.
         </p>
       </div>
 

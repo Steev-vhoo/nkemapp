@@ -1,23 +1,39 @@
 import "server-only";
+import nodemailer, { type Transporter } from "nodemailer";
 import { Resend } from "resend";
 
-const resend = process.env.RESEND_API_KEY
-  ? new Resend(process.env.RESEND_API_KEY)
-  : null;
+/**
+ * Sign-in codes go out through the first provider that's configured:
+ *   1. Gmail (GMAIL_USER + GMAIL_APP_PASSWORD): a stopgap that can email anyone, ~500 a day.
+ *   2. Resend (RESEND_API_KEY): the long-term option once a domain is verified.
+ *   3. Neither: the code is printed in the server log (fine for local development only).
+ * When you verify a domain in Resend, remove the Gmail settings to switch over.
+ */
+export type EmailProvider = "gmail" | "resend" | "log";
 
-export async function sendSignInCode(email: string, code: string) {
-  if (!resend) {
-    // Without an email provider the code only appears in the server log (fine locally, not for real users).
-    if (process.env.VERCEL_ENV === "production") {
-      console.warn("[nkem] RESEND_API_KEY is not set, so sign-in codes are not being emailed.");
-    }
-    console.log(`[nkem] Sign-in code for ${email}: ${code}`);
-    return;
-  }
+export function emailProvider(): EmailProvider {
+  if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) return "gmail";
+  if (process.env.RESEND_API_KEY) return "resend";
+  return "log";
+}
 
-  const { error } = await resend.emails.send({
-    from: process.env.EMAIL_FROM ?? "Nkem <onboarding@resend.dev>",
-    to: email,
+let gmail: Transporter | null = null;
+function gmailTransport() {
+  gmail ??= nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.GMAIL_USER,
+      // Google shows app passwords with spaces ("abcd efgh ijkl mnop"); they work either way.
+      pass: process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, ""),
+    },
+  });
+  return gmail;
+}
+
+let resend: Resend | null = null;
+
+function content(code: string) {
+  return {
     subject: `${code} is your Nkem code`,
     text: `Your Nkem sign-in code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for it, you can ignore this email.`,
     html: `<div style="font-family:Arial,sans-serif;background:#FBF3EC;padding:32px">
@@ -29,11 +45,45 @@ export async function sendSignInCode(email: string, code: string) {
     <p style="margin:0;font-size:13px;color:#6B5F66">It expires in 10 minutes. If you didn't ask for it, you can ignore this email.</p>
   </div>
 </div>`,
-  });
-  if (error) {
-    // Common causes: EMAIL_FROM uses a domain not verified in Resend, or the account is in test mode
-    // (onboarding@resend.dev can only send to the Resend account owner's own address).
-    console.error("[nkem] Resend refused the sign-in email:", error.name, error.message);
-    throw new Error(`Could not send the sign-in email: ${error.message}`);
+  };
+}
+
+export async function sendSignInCode(email: string, code: string) {
+  const provider = emailProvider();
+
+  if (provider === "gmail") {
+    try {
+      await gmailTransport().sendMail({
+        from: `Nkem <${process.env.GMAIL_USER}>`,
+        to: email,
+        ...content(code),
+      });
+    } catch (err) {
+      // Usually a wrong app password, 2-Step Verification turned off, or Gmail's daily sending limit.
+      console.error("[nkem] Gmail refused the sign-in email:", (err as Error).message);
+      throw new Error("Could not send the sign-in email.");
+    }
+    return;
   }
+
+  if (provider === "resend") {
+    resend ??= new Resend(process.env.RESEND_API_KEY);
+    const { error } = await resend.emails.send({
+      from: process.env.EMAIL_FROM ?? "Nkem <onboarding@resend.dev>",
+      to: email,
+      ...content(code),
+    });
+    if (error) {
+      // Common causes: EMAIL_FROM uses a domain not verified in Resend, or the account is in test mode
+      // (onboarding@resend.dev can only send to the Resend account owner's own address).
+      console.error("[nkem] Resend refused the sign-in email:", error.name, error.message);
+      throw new Error(`Could not send the sign-in email: ${error.message}`);
+    }
+    return;
+  }
+
+  if (process.env.VERCEL_ENV === "production") {
+    console.warn("[nkem] No email provider is set up, so sign-in codes are not being emailed.");
+  }
+  console.log(`[nkem] Sign-in code for ${email}: ${code}`);
 }
