@@ -7,7 +7,10 @@ const resend = process.env.RESEND_API_KEY
 
 export async function sendSignInCode(email: string, code: string) {
   if (!resend) {
-    // Local development without an email provider: show the code in the server log.
+    // Without an email provider the code only appears in the server log (fine locally, not for real users).
+    if (process.env.VERCEL_ENV === "production") {
+      console.warn("[nkem] RESEND_API_KEY is not set, so sign-in codes are not being emailed.");
+    }
     console.log(`[nkem] Sign-in code for ${email}: ${code}`);
     return;
   }
@@ -27,5 +30,10 @@ export async function sendSignInCode(email: string, code: string) {
   </div>
 </div>`,
   });
-  if (error) throw new Error(`Could not send the sign-in email: ${error.message}`);
+  if (error) {
+    // Common causes: EMAIL_FROM uses a domain not verified in Resend, or the account is in test mode
+    // (onboarding@resend.dev can only send to the Resend account owner's own address).
+    console.error("[nkem] Resend refused the sign-in email:", error.name, error.message);
+    throw new Error(`Could not send the sign-in email: ${error.message}`);
+  }
 }

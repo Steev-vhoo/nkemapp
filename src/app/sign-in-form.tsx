@@ -4,6 +4,22 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
+/** Turn auth errors into something a person can act on. */
+function explain(error: { message?: string; status?: number; code?: string }, fallback: string) {
+  const msg = error.message ?? "";
+  if (error.status === 403 || /origin/i.test(msg)) {
+    return "Sign-in isn't allowed from this web address yet. (Site owner: set BETTER_AUTH_URL to this site's address and redeploy.)";
+  }
+  if (error.status === 429) return "Too many attempts. Please wait a minute and try again.";
+  if (/invalid otp|invalid code/i.test(msg)) return "That code isn't right. Check it and try again.";
+  if (/expired/i.test(msg)) return "That code has expired. Tap Resend code to get a new one.";
+  if (/too many attempts/i.test(msg)) return "Too many wrong tries. Tap Resend code to get a new one.";
+  if (error.status && error.status >= 500) {
+    return "We couldn't send your code right now. Please try again in a moment.";
+  }
+  return msg || fallback;
+}
+
 export function SignInForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -15,7 +31,7 @@ export function SignInForm() {
     setPending("google");
     const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/welcome", newUserCallbackURL: "/onboarding" });
     if (error) {
-      setError(error.message ?? "Google sign-in isn't available right now. Use your email instead.");
+      setError(explain(error, "Google sign-in isn't available right now. Use your email instead."));
       setPending(null);
     }
   }
@@ -27,7 +43,7 @@ export function SignInForm() {
     const address = email.trim().toLowerCase();
     const { error } = await authClient.emailOtp.sendVerificationOtp({ email: address, type: "sign-in" });
     if (error) {
-      setError(error.message ?? "We couldn't send the code. Please try again.");
+      setError(explain(error, "We couldn't send the code. Please try again."));
       setPending(null);
       return;
     }

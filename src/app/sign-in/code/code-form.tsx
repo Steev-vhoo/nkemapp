@@ -7,6 +7,23 @@ import { authClient } from "@/lib/auth-client";
 
 const LENGTH = 6;
 
+/** Turn auth errors into something a person can act on. */
+function explain(error: { message?: string; status?: number; code?: string }, fallback: string) {
+  const msg = error.message ?? "";
+  if (error.status === 403 || /origin/i.test(msg)) {
+    return "Sign-in isn't allowed from this web address yet. (Site owner: set BETTER_AUTH_URL to this site's address and redeploy.)";
+  }
+  if (error.status === 429) return "Too many attempts. Please wait a minute and try again.";
+  if (/invalid otp|invalid code/i.test(msg)) return "That code isn't right. Check it and try again.";
+  if (/expired/i.test(msg)) return "That code has expired. Tap Resend code to get a new one.";
+  if (/too many attempts/i.test(msg)) return "Too many wrong tries. Tap Resend code to get a new one.";
+  if (error.status && error.status >= 500) {
+    return "We couldn't send your code right now. Please try again in a moment.";
+  }
+  return msg || fallback;
+}
+
+
 export function CodeForm() {
   const router = useRouter();
   const email = useSearchParams().get("email") ?? "";
@@ -27,7 +44,7 @@ export function CodeForm() {
     setError(null);
     const { error } = await authClient.signIn.emailOtp({ email, otp: code });
     if (error) {
-      setError(error.message ?? "That code didn't work. Check it and try again.");
+      setError(explain(error, "That code didn't work. Check it and try again."));
       setPending(false);
       return;
     }
@@ -56,7 +73,7 @@ export function CodeForm() {
   async function resend() {
     setError(null);
     const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
-    if (error) setError(error.message ?? "We couldn't resend the code.");
+    if (error) setError(explain(error, "We couldn't resend the code."));
     else setWait(30);
   }
 
